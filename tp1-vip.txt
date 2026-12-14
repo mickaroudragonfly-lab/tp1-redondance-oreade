@@ -1,0 +1,43 @@
+TP1 - Mission 2 : adresse de publication flottante (VIP 192.168.56.100 / www.oreade.lab)
+=======================================================================================
+
+--- n1 (MASTER, priorite 150) ------------------------------------------------------
+root@n1:~# ip -4 addr show enp0s8
+3: enp0s8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet 192.168.56.11/24 brd 192.168.56.255 scope global enp0s8
+       valid_lft forever preferred_lft forever
+    inet 192.168.56.100/24 scope global secondary enp0s8      <-- la VIP
+       valid_lft forever preferred_lft forever
+
+--- n2 (BACKUP, priorite 100) ------------------------------------------------------
+root@n2:~# ip -4 addr show enp0s8
+3: enp0s8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet 192.168.56.12/24 brd 192.168.56.255 scope global enp0s8
+       valid_lft forever preferred_lft forever
+                                                              <-- pas de VIP
+
+--- Acces par la VIP ----------------------------------------------------------------
+sysops@adm:~$ curl -s http://192.168.56.100/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+
+PS portable-hote> curl.exe -s http://192.168.56.100/ | findstr Servi
+<p>Servi par : <strong>n1</strong></p>
+(page egalement accessible dans le navigateur du portable : http://192.168.56.100/)
+
+--- Journal keepalived sur n1 -------------------------------------------------------
+root@n1:~# journalctl -u keepalived -n 5 --no-pager -o cat
+Started keepalived.service - Keepalive Daemon (LVS and VRRP).
+(VI_OREADE) Entering BACKUP STATE (init)
+VRRP_Script(chk_oreade) succeeded
+(VI_OREADE) Entering MASTER STATE
+
+--- Incident rencontre pendant la mise en place -------------------------------------
+Au premier essai, curl depuis adm vers la VIP renvoyait "Connection refused" alors que
+le portable hote obtenait la page. arping -I enp0s8 192.168.56.100 depuis adm montrait
+DEUX MAC pour la VIP : 08:00:27:01:6d:be (n1) et 08:00:27:37:f8:9b (inconnue).
+Cause : le serveur DHCP integre de VirtualBox pour le reseau host-only etait actif et
+utilisait justement l'adresse 192.168.56.100 (VBoxManage list dhcpservers ->
+"Dhcpd IP: 192.168.56.100"). Conflit d'adresse = premier "split-brain" du TP.
+Correction : VBoxManage dhcpserver modify --network="HostInterfaceNetworking-VirtualBox
+Host-Only Ethernet Adapter" --disable, puis redemarrage des VM (les noeuds sont en IP
+fixe, le DHCP host-only est inutile). Apres correction, seule la MAC de n1 repond.

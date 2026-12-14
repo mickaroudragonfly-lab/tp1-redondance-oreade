@@ -1,0 +1,33 @@
+TP1 - Mission 1 : dupliquer le service sur deux serveurs
+=========================================================
+Environnement : VirtualBox 7.2, 3 VM Debian 12 - adm 192.168.56.10, n1 192.168.56.11, n2 192.168.56.12
+Service : nginx 1.22.1, site /etc/nginx/sites-available/oreade identique sur n1 et n2
+          (seul index.html differe : il contient le nom de l'hote, genere par $(hostname)).
+
+Sorties relevees depuis adm (14/12/2026)
+----------------------------------------
+sysops@adm:~$ curl -s http://n1/ | grep -o 'Servi par.*'
+Servi par : <strong>n1</strong></p>
+sysops@adm:~$ curl -s http://n2/ | grep -o 'Servi par.*'
+Servi par : <strong>n2</strong></p>
+sysops@adm:~$ curl -sD- -o /dev/null http://n1/health
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Mon, 14 Dec 2026 10:24:32 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+X-Served-By: n1
+
+(controle complementaire)
+sysops@adm:~$ curl -s -w 'HTTP %{http_code}\n' http://n2/health
+ok
+HTTP 200
+
+Question : un client configure sur n1 est-il protege par l'existence de n2 ?
+-------------------------------------------------------------------------
+Non : le client connait l'adresse de publication 192.168.56.11, qui appartient
+physiquement a n1 ; si n1 tombe, cette adresse ne repond plus et rien ne redirige le
+client vers 192.168.56.12 - deux serveurs identiques ne font pas un service redondant
+tant que l'adresse publiee reste liee a une machine (il faut une adresse de service
+independante des noeuds : la VIP de la Mission 2).
