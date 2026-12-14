@@ -8,7 +8,6 @@
 | 4. Mesures RTO et explications | `tp1-rto.md`, avec les journaux bruts `tp1-bascule-service.log`, `tp1-bascule-serveur.log` et `tp1-preemption.log` |
 | 5. Tableau des limites (+ bonus répartition de charge) | `tp1-limites.md`, avec le journal `tp1-flap.log` |
 | 6. Snapshot `fin-TP1` | pris sur `oreade-adm`, `oreade-n1` et `oreade-n2` |
-| Guide pas à pas (étapes + pièges rencontrés) | `GUIDE-TP1.md` |
 
 ## Résultats clés
 
