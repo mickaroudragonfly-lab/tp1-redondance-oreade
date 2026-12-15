@@ -1,0 +1,87 @@
+﻿### pcs resource config oreade_web
+Group: oreade_web
+  Resource: oreade_vip (class=ocf provider=heartbeat type=IPaddr2)
+    Attributes: oreade_vip-instance_attributes
+      cidr_netmask=24
+      ip=192.168.56.100
+      nic=enp0s8
+    Operations:
+      monitor: oreade_vip-monitor-interval-10s
+        interval=10s
+        timeout=20s
+      start: oreade_vip-start-interval-0s
+        interval=0s
+        timeout=20s
+      stop: oreade_vip-stop-interval-0s
+        interval=0s
+        timeout=20s
+  Resource: oreade_nginx (class=systemd type=nginx)
+    Meta Attributes: oreade_nginx-meta_attributes
+      failure-timeout=120s
+      migration-threshold=2
+    Operations:
+      monitor: oreade_nginx-monitor-interval-15s
+        interval=15s
+        timeout=30s
+      start: oreade_nginx-start-interval-0s
+        interval=0s
+        timeout=60s
+      stop: oreade_nginx-stop-interval-0s
+        interval=0s
+        timeout=60s
+
+### pcs property config
+Cluster Properties:
+ cluster-infrastructure: corosync
+ cluster-name: oreade-ha
+ dc-version: 2.1.5-a3f44794f94
+ have-watchdog: false
+ no-quorum-policy: ignore
+ stonith-enabled: false
+
+### pcs resource defaults
+Meta Attrs: rsc_defaults-meta_attributes
+  resource-stickiness=100
+
+### pcs constraint --full
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+
+### pcs status
+Cluster name: oreade-ha
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-15 12:53:01 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n2 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 12:53:01 2026
+  * Last change:  Tue Dec 15 12:52:38 2026 by root via cibadmin on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+Daemon Status:
+  corosync: active/enabled
+  pacemaker: active/enabled
+  pcsd: active/enabled
+
+### n1 : VIP / nginx
+    inet 192.168.56.100/24 brd 192.168.56.255 scope global secondary enp0s8
+nginx is-active=active is-enabled=disabled
+### n2 : VIP / nginx
+(pas de VIP)
+nginx is-active=inactive is-enabled=disabled
+
+### depuis adm
+$ curl -s http://192.168.56.100/ | grep -o "Servi par.*"
+Servi par : <strong>n1</strong></p>
+$ curl -s http://192.168.56.100/health
+ok

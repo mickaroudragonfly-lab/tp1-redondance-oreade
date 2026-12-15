@@ -1,0 +1,23 @@
+﻿$ date
+12:54:30.933
+$ pcs resource move-with-constraint oreade_web n1
+Warning: A move constraint has been created and the resource 'oreade_web' may or may not move depending on other configuration
+$ pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:INFINITY) (role:Started) (id:cli-prefer-oreade_web)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+$ pcs status resources
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+$ pcs resource clear oreade_web
+Removing constraint: cli-prefer-oreade_web
+$ pcs constraint --full
+Location Constraints:
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:

@@ -1,0 +1,47 @@
+﻿$ pcs status
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n1 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 12:57:30 2026
+  * Last change:  Tue Dec 15 12:56:46 2026 by hacluster via crmd on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Online: [ n1 ]
+  * OFFLINE: [ n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+Daemon Status:
+$ journalctl -u corosync -u pacemaker --since '-3 min' --no-pager | grep -iE 'lost|fenc|stonith|quorum|token'
+Dec 15 12:54:31 n1 pacemaker-fenced[25182]:  notice: On loss of quorum: Ignore
+Dec 15 12:54:41 n1 pacemaker-fenced[25182]:  notice: On loss of quorum: Ignore
+Dec 15 12:56:46 n1 pacemaker-controld[25186]:  notice: Cluster does not have watchdog fencing device
+Dec 15 12:57:11 n1 corosync[25170]:   [TOTEM ] Token has not been received in 2251 ms
+Dec 15 12:57:11 n1 corosync[25170]:   [TOTEM ] A processor failed, forming new configuration: token timed out (3000ms), waiting 3600ms for consensus.
+Dec 15 12:57:15 n1 corosync[25170]:   [QUORUM] Sync members[1]: 1
+Dec 15 12:57:15 n1 corosync[25170]:   [QUORUM] Sync left[1]: 2
+Dec 15 12:57:15 n1 corosync[25170]:   [QUORUM] Members[1]: 1
+Dec 15 12:57:15 n1 pacemaker-attrd[25184]:  notice: Lost attribute writer n2
+Dec 15 12:57:15 n1 pacemaker-based[25181]:  notice: Node n2 state is now lost
+Dec 15 12:57:15 n1 pacemaker-controld[25186]:  notice: Node n2 state is now lost
+Dec 15 12:57:15 n1 pacemaker-fenced[25182]:  notice: Node n2 state is now lost
+Dec 15 12:57:15 n1 pacemaker-fenced[25182]:  notice: Purged 1 peer with id=2 and/or uname=n2 from the membership cache
+Dec 15 12:57:15 n1 pacemaker-attrd[25184]:  notice: Node n2 state is now lost
+Dec 15 12:57:15 n1 pacemaker-controld[25186]:  notice: Cluster does not have watchdog fencing device
+Dec 15 12:57:15 n1 pacemaker-schedulerd[25185]:  notice: On loss of quorum: Ignore
+Dec 15 12:57:15 n1 pacemaker-schedulerd[25185]:  warning: Blind faith: not fencing unseen nodes
+$ pcs status (apres redemarrage de n2)
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+Daemon Status:

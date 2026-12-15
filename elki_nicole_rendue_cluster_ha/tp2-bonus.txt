@@ -1,0 +1,66 @@
+﻿$ pcs resource move oreade_web n2
+Location constraint to move resource 'oreade_web' has been created
+Waiting for the cluster to apply configuration changes...
+Location constraint created to move resource 'oreade_web' has been removed
+Waiting for the cluster to apply configuration changes...
+resource 'oreade_web' is running on node 'n2'
+$ pcs status resources
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+$ pcs constraint location oreade_web prefers n1=50
+$ pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+$ crm_simulate -LS | sed -n '/Transition Summary/,/Executing/p'
+Transition Summary:
+
+Executing Cluster Transition:
+$ crm_simulate -Ls | grep -E "oreade_(vip|nginx) allocation score"
+pcmk__group_assign: oreade_vip allocation score on n1: 50
+pcmk__group_assign: oreade_vip allocation score on n2: 100
+pcmk__group_assign: oreade_nginx allocation score on n1: 0
+pcmk__group_assign: oreade_nginx allocation score on n2: 100
+pcmk__primitive_assign: oreade_vip allocation score on n1: 50
+pcmk__primitive_assign: oreade_vip allocation score on n2: 200
+pcmk__primitive_assign: oreade_nginx allocation score on n1: -INFINITY
+pcmk__primitive_assign: oreade_nginx allocation score on n2: 100
+
+### Contre-test sur une copie du CIB (prod non touchee) : prefers n1=150
+$ crm_simulate -x /tmp/cib-test.xml -S | sed -n '/Transition Summary/,/Executing/p'
+Transition Summary:
+
+Executing Cluster Transition:
+$ pcs status resources (prod)
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+### copie du CIB, prefers n1=150
+pcmk__primitive_assign: oreade_vip allocation score on n1: 150
+pcmk__primitive_assign: oreade_vip allocation score on n2: 200
+Transition Summary:
+
+Executing Cluster Transition:
+### copie du CIB, prefers n1=200
+pcmk__primitive_assign: oreade_vip allocation score on n1: 200
+pcmk__primitive_assign: oreade_vip allocation score on n2: 200
+Transition Summary:
+
+Executing Cluster Transition:
+### copie du CIB, prefers n1=201
+pcmk__primitive_assign: oreade_vip allocation score on n1: 201
+pcmk__primitive_assign: oreade_vip allocation score on n2: 200
+Transition Summary:
+  * Move       oreade_vip     ( n2 -> n1 )
+  * Move       oreade_nginx   ( n2 -> n1 )
+
+Executing Cluster Transition:
+$ pcs status resources (prod, inchangee)
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2

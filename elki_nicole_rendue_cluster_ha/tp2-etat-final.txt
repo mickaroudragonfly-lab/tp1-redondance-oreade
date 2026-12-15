@@ -1,0 +1,34 @@
+﻿$ pcs status
+Cluster name: oreade-ha
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-15 13:01:21 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n1 (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Tue Dec 15 13:01:21 2026
+  * Last change:  Tue Dec 15 13:01:00 2026 by root via cibadmin on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Online: [ n1 n2 ]
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n2
+    * oreade_nginx	(systemd:nginx):	 Started n2
+
+Daemon Status:
+  corosync: active/enabled
+  pacemaker: active/enabled
+  pcsd: active/enabled
+$ pcs constraint --full
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+n1: nginx is-enabled=disabled keepalived is-enabled=disabled
+n2: nginx is-enabled=disabled keepalived is-enabled=disabled
+adm $ curl http://192.168.56.100/health -> ok
