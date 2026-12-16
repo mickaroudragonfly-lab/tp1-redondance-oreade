@@ -1,0 +1,60 @@
+﻿$ curl -sD- -o /dev/null http://192.168.56.100/ | grep -i x-app-version
+X-Served-By: n1
+X-App-Version: 1.1
+$ ansible web -a 'grep -o "version 1\.[0-9]" /var/www/oreade/index.html'
+n1 | CHANGED | rc=0 >>
+version 1.1
+n2 | CHANGED | rc=0 >>
+version 1.1
+$ ansible cluster -a 'pcs status nodes'
+n1 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+n2 | CHANGED | rc=0 >>
+Pacemaker Nodes:
+ Online: n1 n2
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+Pacemaker Remote Nodes:
+ Online:
+ Standby:
+ Standby with resource(s) running:
+ Maintenance:
+ Offline:
+$ ansible cluster -a 'pcs constraint --full'
+n2 | CHANGED | rc=0 >>
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+n1 | CHANGED | rc=0 >>
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+$ ansible web -a 'systemctl is-enabled nginx'
+n1 | FAILED | rc=1 >>
+disablednon-zero return code
+n2 | FAILED | rc=1 >>
+disablednon-zero return code
+$ git log --oneline
+05e159f OreadeTrack 1.1 - rolling update
+d7f288d Role web Oreade - etat de reference v1.0

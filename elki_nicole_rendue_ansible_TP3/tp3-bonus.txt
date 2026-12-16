@@ -1,0 +1,82 @@
+﻿### 1. Secret chiffre
+$ ansible-vault encrypt --vault-password-file ~/.vault_pass --output group_vars/cluster_vault.yml -   (contenu : hacluster_password: '...')
+$ head -1 group_vars/cluster_vault.yml
+$ANSIBLE_VAULT;1.1;AES256
+$ ansible cluster -m debug -a 'msg={{ hacluster_password | length }} caracteres, dechiffre' -e @group_vars/cluster_vault.yml --vault-password-file ~/.vault_pass
+n1 | SUCCESS => {
+    "msg": "11 caracteres, dechiffre"
+}
+n2 | SUCCESS => {
+    "msg": "11 caracteres, dechiffre"
+}
+$ git grep -c Oreade2026 (dans tout l historique)
+0 occurrence en clair
+
+### 2. Derive simulee sur n2
+$ ansible n2 -a 'sed -i "s/worker_connections 768/worker_connections 64/" /etc/nginx/nginx.conf'
+n2 | CHANGED | rc=0 >>
+
+$ ansible-playbook site.yml --check --diff --limit n2
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+--- before: /etc/nginx/nginx.conf (content)
++++ after: /etc/nginx/nginx.conf (content)
+@@ -5,7 +5,7 @@
+ include /etc/nginx/modules-enabled/*.conf;
+ 
+ events {
+-	worker_connections 64;
++	worker_connections 768;
+ 	# multi_accept on;
+ }
+ 
+
+changed: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+ok: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n2]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+skipping: [n2]
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n2]
+
+PLAY RECAP *********************************************************************
+PLAY RECAP *********************************************************************
+n2                         : ok=10   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
+$ ansible-playbook site.yml --limit n2
+PLAY RECAP *********************************************************************
+n2                         : ok=11   changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+$ ansible web -a 'grep worker_connections /etc/nginx/nginx.conf'
+n1 | CHANGED | rc=0 >>
+	worker_connections 768;
+n2 | CHANGED | rc=0 >>
+	worker_connections 768;
+$ ansible-playbook site.yml | tail -3
+n1                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+n2                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+### Limite : derive hors du perimetre du role (non detectee)
+$ ansible n2 -a 'touch /etc/nginx/conf.d/rogue.conf'
+n2 | CHANGED | rc=0 >>
+
+$ ansible-playbook site.yml --check --diff --limit n2 | tail -2
+n2                         : ok=10   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+
+$ git log --oneline
+bf51796 Secret cluster chiffre
+05e159f OreadeTrack 1.1 - rolling update
+d7f288d Role web Oreade - etat de reference v1.0

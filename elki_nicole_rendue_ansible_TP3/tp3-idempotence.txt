@@ -1,0 +1,162 @@
+﻿##### 1. Simulation avant application (etat pose a la main au TP1 -> etat decrit par le code)
+
+$ ansible-playbook site.yml --check --diff
+
+PLAY [Etat attendu des noeuds web Oreade] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n1]
+ok: [n2]
+
+TASK [Appliquer le role web] ***************************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+The following packages will be REMOVED:
+  arping
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 1 to remove and 0 not upgraded.
+changed: [n1]
+The following packages will be REMOVED:
+  arping
+The following NEW packages will be installed:
+  iputils-arping
+0 upgraded, 1 newly installed, 1 to remove and 0 not upgraded.
+changed: [n2]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n2] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade)
+ok: [n2] => (item=/var/www/oreade/uploads)
+ok: [n1] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+--- before: /var/www/oreade/index.html
++++ after: /home/oreade/.ansible/tmp/ansible-local-2268lug_hfnj/tmpovl_bdrk/index.html.j2
+@@ -2,3 +2,4 @@
+ <title>OreadeTrack</title>
+ <h1>OreadeTrack — version 1.0</h1>
+ <p>Servi par : <strong>n2</strong></p>
++<p>Deploye par Ansible</p>
+
+changed: [n2]
+--- before: /var/www/oreade/index.html
++++ after: /home/oreade/.ansible/tmp/ansible-local-2268lug_hfnj/tmpgwpm6oro/index.html.j2
+@@ -2,3 +2,4 @@
+ <title>OreadeTrack</title>
+ <h1>OreadeTrack — version 1.0</h1>
+ <p>Servi par : <strong>n1</strong></p>
++<p>Deploye par Ansible</p>
+
+changed: [n1]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+--- before: /etc/nginx/sites-available/oreade
++++ after: /home/oreade/.ansible/tmp/ansible-local-2268lug_hfnj/tmp82xgj2c8/oreade.conf.j2
+@@ -1,9 +1,11 @@
++# Fichier gere par Ansible - toute modification locale sera ecrasee
+ server {
+     listen 80 default_server;
+     server_name _;
+     root /var/www/oreade;
+     index index.html;
+     add_header X-Served-By $hostname always;
++    add_header X-App-Version "1.0" always;
+ 
+     location /health {
+         access_log off;
+
+changed: [n1]
+--- before: /etc/nginx/sites-available/oreade
++++ after: /home/oreade/.ansible/tmp/ansible-local-2268lug_hfnj/tmp95ny_vxc/oreade.conf.j2
+@@ -1,9 +1,11 @@
++# Fichier gere par Ansible - toute modification locale sera ecrasee
+ server {
+     listen 80 default_server;
+     server_name _;
+     root /var/www/oreade;
+     index index.html;
+     add_header X-Served-By $hostname always;
++    add_header X-App-Version "1.0" always;
+ 
+     location /health {
+         access_log off;
+
+changed: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n2]
+ok: [n1]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n1]
+ok: [n2]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+skipping: [n1]
+skipping: [n2]
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n2]
+changed: [n1]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=4    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+n2                         : ok=10   changed=3    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
+
+##### 2. Application puis preuve d'idempotence
+
+### 1er passage : ansible-playbook site.yml
+PLAY RECAP *********************************************************************
+n1                         : ok=12   changed=4    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+n2                         : ok=11   changed=3    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+
+### 2e passage : ansible-playbook site.yml | tail -8
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n1]
+ok: [n2]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+n2                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+### 3e passage (contre-verification) : ansible-playbook site.yml | tail -4
+PLAY RECAP *********************************************************************
+n1                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+n2                         : ok=11   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+$ ansible web -a 'systemctl is-enabled nginx'
+n1 | FAILED | rc=1 >>
+disablednon-zero return code
+n2 | FAILED | rc=1 >>
+disablednon-zero return code
+
+$ ansible cluster -a 'pcs status resources'
+n1 | CHANGED | rc=0 >>
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+n2 | CHANGED | rc=0 >>
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+$ curl -sD- -o /dev/null http://192.168.56.100/ | grep -i 'x-app-version\|x-served-by'
+X-Served-By: n1
+X-App-Version: 1.0

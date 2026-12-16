@@ -1,0 +1,177 @@
+﻿$ sed -i ... group_vars/web.yml
+oreade_app_version: "1.1"
+oreade_docroot: /var/www/oreade
+oreade_worker_connections: 768
+oreade_site_name: oreade
+$ ansible-playbook rolling-update.yml
+
+PLAY [Mise a jour applicative en rolling, un noeud a la fois] ******************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n1]
+
+TASK [Verifier que le cluster a le quorum avant de toucher au noeud] ***********
+ok: [n1]
+
+TASK [Refuser de continuer si le cluster n'est pas sain] ***********************
+ok: [n1] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Sortir le noeud du service (standby Pacemaker)] **************************
+changed: [n1]
+
+TASK [Attendre que le cluster ait fini de deplacer les ressources] *************
+ok: [n1]
+
+TASK [Verifier que nginx ne tourne plus sur ce noeud] **************************
+ok: [n1]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n1]
+
+TASK [Deployer la nouvelle version] ********************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+ok: [n1]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n1] => (item=/var/www/oreade)
+ok: [n1] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+changed: [n1]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n1]
+
+TASK [web : Deposer la configuration du site] **********************************
+changed: [n1]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n1]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n1]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n1]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n1]
+
+TASK [Remettre le noeud en service] ********************************************
+changed: [n1]
+
+TASK [Attendre la stabilisation du cluster] ************************************
+ok: [n1]
+
+TASK [Controler le service par la VIP depuis le controleur] ********************
+ok: [n1 -> localhost]
+
+TASK [Tracer l'avancement] *****************************************************
+ok: [n1] => {
+    "msg": "n1 a jour en version 1.1, VIP OK"
+}
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n1]
+
+PLAY [Mise a jour applicative en rolling, un noeud a la fois] ******************
+
+TASK [Gathering Facts] *********************************************************
+ok: [n2]
+
+TASK [Verifier que le cluster a le quorum avant de toucher au noeud] ***********
+ok: [n2]
+
+TASK [Refuser de continuer si le cluster n'est pas sain] ***********************
+ok: [n2] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Sortir le noeud du service (standby Pacemaker)] **************************
+changed: [n2]
+
+TASK [Attendre que le cluster ait fini de deplacer les ressources] *************
+ok: [n2]
+
+TASK [Verifier que nginx ne tourne plus sur ce noeud] **************************
+ok: [n2]
+
+TASK [Collecter l'etat des services] *******************************************
+ok: [n2]
+
+TASK [Deployer la nouvelle version] ********************************************
+
+TASK [web : Installer les paquets du front web] ********************************
+ok: [n2]
+
+TASK [web : Creer la racine web et le repertoire d'uploads] ********************
+ok: [n2] => (item=/var/www/oreade)
+ok: [n2] => (item=/var/www/oreade/uploads)
+
+TASK [web : Deposer la page applicative] ***************************************
+changed: [n2]
+
+TASK [web : Regler le nombre de connexions par worker nginx] *******************
+ok: [n2]
+
+TASK [web : Deposer la configuration du site] **********************************
+changed: [n2]
+
+TASK [web : Activer le site Oreade] ********************************************
+ok: [n2]
+
+TASK [web : Desactiver le site par defaut] *************************************
+ok: [n2]
+
+TASK [web : Interdire le demarrage de nginx par systemd (le cluster en a la charge)] ***
+ok: [n2]
+
+TASK [web : Controler la syntaxe de la configuration nginx produite] ***********
+ok: [n2]
+
+TASK [Remettre le noeud en service] ********************************************
+changed: [n2]
+
+TASK [Attendre la stabilisation du cluster] ************************************
+ok: [n2]
+
+TASK [Controler le service par la VIP depuis le controleur] ********************
+ok: [n2 -> localhost]
+
+TASK [Tracer l'avancement] *****************************************************
+ok: [n2] => {
+    "msg": "n2 a jour en version 1.1, VIP OK"
+}
+
+RUNNING HANDLER [web : Recharger nginx] ****************************************
+skipping: [n2]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=20   changed=4    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+n2                         : ok=20   changed=4    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+ssh : 
+Au caractère C:\Users\Elki\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\0e168eb6-6cae-4f87-b31c-81
+df2cad0daf\835ac55b-7f7d-4b50-9caa-20c55dc651ce\scratch-2026-12-14-bb57b0\lab\Invoke-Node.ps1:4 : 11
++ $Script | ssh -F "$lab\ssh_config" -i "$lab\id_oreade" $Node "tr -d ' ...
++           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+real	0m51.701s
+user	0m7.494s
+sys	0m5.052s
+
+$ grep -c ' 000\| 50[0-9]' /tmp/tp3-rolling.log
+12
+$ grep -c ' 50[0-9]' /tmp/tp3-rolling.log
+0
+$ grep -c ' 200' /tmp/tp3-rolling.log
+109
+$ wc -l /tmp/tp3-rolling.log
+121
