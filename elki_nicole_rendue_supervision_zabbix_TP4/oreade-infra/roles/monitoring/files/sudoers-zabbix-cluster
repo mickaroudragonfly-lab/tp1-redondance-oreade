@@ -1,0 +1,2 @@
+# Gere par Ansible (role monitoring) : l'agent Zabbix lit l'etat du cluster, sans rien pouvoir modifier.
+zabbix ALL=(root) NOPASSWD: /usr/sbin/crm_mon -1, /usr/sbin/crm_mon -1 *

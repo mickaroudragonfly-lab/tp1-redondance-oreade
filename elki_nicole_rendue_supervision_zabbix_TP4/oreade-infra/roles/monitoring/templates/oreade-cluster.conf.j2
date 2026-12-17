@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Nombre de noeuds Online vus par CE noeud (2 attendu ; 1 = cluster degrade ou partition)
+UserParameter=cluster.nodes.online,sudo /usr/sbin/crm_mon -1 | sed -n 's/.*Online: \[ \(.*\) \].*/\1/p' | wc -w
+# 1 si ce noeud porte la VIP {{ oreade_vip }}, 0 sinon
+UserParameter=cluster.vip.local,ip -4 -o addr show | grep -c ' {{ oreade_vip }}/'
+# Etat systemd de nginx sur ce noeud (active / inactive / failed)
+UserParameter=oreade.nginx.state,systemctl is-active nginx || true

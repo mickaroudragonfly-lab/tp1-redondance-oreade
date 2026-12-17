@@ -1,0 +1,7 @@
+﻿4b424ba alerts.log : second test de panne (captures)
+43b18f6 Captures Zabbix : latest data, declencheurs, dashboard et problemes pendant une panne
+88c89ff Supervision Oreade : provisioning API Zabbix, livrables lots 1 a 4
+6d6ccf8 Role monitoring : agent Zabbix 2 + cles cluster.nodes.online, cluster.vip.local, oreade.nginx.state
+bf51796 Secret cluster chiffre
+05e159f OreadeTrack 1.1 - rolling update
+d7f288d Role web Oreade - etat de reference v1.0
