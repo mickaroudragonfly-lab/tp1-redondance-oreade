@@ -1,0 +1,6 @@
+127.0.0.1 localhost
+127.0.1.1 adm.oreade.lab adm
+192.168.56.10 adm.oreade.lab adm
+192.168.56.11 n1.oreade.lab n1
+192.168.56.12 n2.oreade.lab n2
+192.168.56.100 www.oreade.lab www

@@ -1,0 +1,17 @@
+- name: Etat attendu des noeuds web Oreade
+  hosts: web
+  gather_facts: true
+  tasks:
+    - name: Collecter l'etat des services
+      ansible.builtin.service_facts:
+
+    - name: Collecter la liste des paquets
+      ansible.builtin.package_facts:
+
+    - name: Appliquer le role web
+      ansible.builtin.include_role:
+        name: web
+
+    - name: Appliquer le role monitoring (agent Zabbix)
+      ansible.builtin.include_role:
+        name: monitoring

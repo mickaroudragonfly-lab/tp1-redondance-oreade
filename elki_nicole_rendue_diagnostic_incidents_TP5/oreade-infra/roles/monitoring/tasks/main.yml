@@ -1,0 +1,44 @@
+- name: Depot Zabbix 7.0 (paquet zabbix-release)
+  ansible.builtin.apt:
+    deb: "{{ zabbix_release_url }}"
+  register: zbx_repo
+  when: ansible_facts.packages is not defined or 'zabbix-release' not in ansible_facts.packages
+
+- name: Paquets de l'agent
+  ansible.builtin.apt:
+    name: [zabbix-agent2, iputils-arping]
+    state: present
+    update_cache: "{{ zbx_repo is changed }}"
+
+- name: Configuration de l'agent (serveur autorise, nom d'hote)
+  ansible.builtin.template:
+    src: zabbix_agent2.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer zabbix-agent2
+
+- name: Cles personnalisees du cluster (UserParameter)
+  ansible.builtin.template:
+    src: oreade-cluster.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/oreade-cluster.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer zabbix-agent2
+
+- name: Droit sudo limite a la lecture de l'etat du cluster
+  ansible.builtin.copy:
+    src: sudoers-zabbix-cluster
+    dest: /etc/sudoers.d/zabbix-cluster
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Agent actif et lance au demarrage (l'agent n'est pas une ressource Pacemaker)
+  ansible.builtin.service:
+    name: zabbix-agent2
+    state: started
+    enabled: true
