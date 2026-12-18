@@ -1,3 +1,5 @@
+f49356a Rendu projet J4-J5 : elki-nicole
+119a21d Fiches J5, post-mortem et runbook : version reecrite
 431fb5b Rendu projet J4-J5 : elki-nicole
 f360f2a ORE-2043 : derive nginx corrigee par Ansible ; sondes HTTP /health et / ajoutees au provisioning ; runbook
 5c734b7 ORE-2042 : split-brain (nft sur n2), fiche 7 etapes, runbook complete

@@ -1,10 +1,10 @@
 $ pcs status --full
 Cluster name: oreade-ha
-Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-18 10:49:06 +01:00)
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-18 11:31:38 +01:00)
 Cluster Summary:
   * Stack: corosync
   * Current DC: n2 (2) (version 2.1.5-a3f44794f94) - partition with quorum
-  * Last updated: Fri Dec 18 10:49:07 2026
+  * Last updated: Fri Dec 18 11:31:39 2026
   * Last change:  Thu Dec 17 21:03:11 2026 by root via cibadmin on n1
   * 2 nodes configured
   * 2 resource instances configured
